@@ -396,7 +396,7 @@ def process_referral(new_uid: int, code: str, d: dict) -> tuple:
     return True, f"{em(EMOJI_GIFT, '🎉')} ᴡᴇʟᴄᴏᴍE! ᴀᴀᴘᴋᴏ {ref_credits} ᴄʀᴇᴅɪᴛs ᴍɪʟᴇ ʜᴀɪɴ!", referrer_uid
 
 async def send_random_video(bot: Bot, chat_id: int, caption: str = ""):
-    d = load()
+    d = await load()
     videos = d.get("videos", [])
     if videos:
         video_item = random.choice(videos)
