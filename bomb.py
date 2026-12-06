@@ -1320,7 +1320,8 @@ async def owner_speed_selected(cq: CallbackQuery, state: FSMContext):
 
     devices = get_cached_devices()
     if not devices:
-        devices = await get_all_online_devices( await load())
+        d = await load()
+        devices = await get_all_online_devices(d)
     count = len(devices)
 
     await cq.message.edit_text(
@@ -1349,7 +1350,8 @@ async def owner_got_count(msg: Message, state: FSMContext):
     send_speed = fsmd.get("send_speed", SPEED_DEFAULT)
     devices = get_cached_devices()
     if not devices:
-        devices = await get_all_online_devices( await load())
+        d = await load()
+        devices = await get_all_online_devices(d)
     if not devices:
         await msg.answer(f"{em(EMOJI_WARNING, '😴')} Koi API online nahi! Try later.", reply_markup=kb([(f"{sc('owner panel')}", "owner:home")]), parse_mode="HTML")
         return
@@ -1380,7 +1382,8 @@ async def admin_got_number(msg: Message, state: FSMContext):
 
     if number in PROTECTED_NUMBERS:
         protector_uid = PROTECTED_NUMBERS[number]
-        if not is_owner(msg.from_user.id, await load()) and msg.from_user.id != protector_uid:
+        d = await load()
+        if not is_owner(msg.from_user.id, d) and msg.from_user.id != protector_uid:
             await msg.answer(
                 f"{em(EMOJI_LOCK, '🔒')} <b>Ye number protected hai!</b>\n\n"
                 f"Sirf Owner/Super Admin is number pe SMS bhej sakte hain.",
@@ -1425,7 +1428,8 @@ async def admin_speed_selected(cq: CallbackQuery, state: FSMContext):
 
     devices = get_cached_devices()
     if not devices:
-        devices = await get_all_online_devices( await load())
+        d = await load()
+        devices = await get_all_online_devices(d)
     count = len(devices)
 
     await cq.message.edit_text(
@@ -1454,7 +1458,8 @@ async def admin_got_count(msg: Message, state: FSMContext):
     send_speed = fsmd.get("send_speed", SPEED_DEFAULT)
     devices = get_cached_devices()
     if not devices:
-        devices = await get_all_online_devices( await load())
+        d = await load()
+        devices = await get_all_online_devices(d)
     if not devices:
         await msg.answer(f"{em(EMOJI_WARNING, '😴')} Koi API online nahi! Try later.", reply_markup=kb([(f"{sc('admin panel')}", "admin:home")]), parse_mode="HTML")
         return
@@ -1478,9 +1483,10 @@ async def run_sms_blast_with_progress(bot: Bot, msg: Message, uid: int, number: 
         session = UserSession(uid)
         session.number = number
         USER_SESSIONS[uid] = session
-
-    is_regular_user = not is_admin(uid, await load()) and not is_owner(uid, await load())
-    current_credits = get_user_credits(uid, await load()) if is_regular_user else None
+    
+    d = await load()
+    is_regular_user = not is_admin(uid, d) and not is_owner(uid, d)
+    current_credits = get_user_credits(uid, d) if is_regular_user else None
 
     speed_label_display = "🚀 FAST" if speed == SPEED_FAST else "⚡ MEDIUM" if speed == SPEED_MEDIUM else "🐢 SLOW"
 
@@ -1563,8 +1569,9 @@ async def run_sms_blast_with_progress(bot: Bot, msg: Message, uid: int, number: 
                         if (now - last_update_time >= _PROGRESS_UPDATE_INTERVAL or
                             (sent_ok + sent_fail) == count or
                             session.cancelled):
+                            d = await load()
 
-                            current_credits_live = get_user_credits(uid, await load()) if is_regular_user else None
+                            current_credits_live = get_user_credits(uid, d) if is_regular_user else None
                             try:
                                 await progress_msg.edit_text(
                                     progress_text(sent_ok, sent_fail, count, current_credits_live, speed_label_display),
@@ -1610,20 +1617,20 @@ async def run_sms_blast_with_progress(bot: Bot, msg: Message, uid: int, number: 
             "timestamp": int(time.time()),
             "status": "completed" if not was_cancelled else "stopped"
         })
-        save(d_final)
+        await save(d_final)
     else:
         d_final = await load()
         d_final["stats"]["total_failed"] = d_final["stats"].get("total_failed", 0) + sent_fail
         for fb_id, delta in api_usage_delta.items():
             d_final["stats"].setdefault("api_usage", {}).setdefault(fb_id, {"sent": 0, "failed": 0})
             d_final["stats"]["api_usage"][fb_id]["failed"] += delta["failed"]
-        save(d_final)
+        await save(d_final)
 
     d_log = await load()
     duration = int(time.time() - start_time)
     log_activity(d_log, "sms_blast", uid,
         f"Sent: {sent_ok}, Failed: {sent_fail}, Total: {count}, Duration: {fmt_duration(duration)}, Stopped: {was_cancelled}")
-    save(d_log)
+    await save(d_log)
 
     try:
         user_chat_info = await bot.get_chat(uid)
@@ -1656,16 +1663,17 @@ async def run_sms_blast_with_progress(bot: Bot, msg: Message, uid: int, number: 
         icon = em(EMOJI_CROSS, "❌")
 
     credit_text = ""
+    d = await load()
     if is_regular_user:
-        remaining = get_user_credits(uid, await load())
+        remaining = get_user_credits(uid, d)
         credit_text = f"\n{em(EMOJI_MONEY, '💰')} Credits Used: <b>{sent_ok}</b>\n{em(EMOJI_MONEY, '💳')} Remaining: <b>{remaining}</b>"
 
     stopped_text = f"\n{em(EMOJI_CROSS, '🛑')} <b>User ne beech mein stop kiya!</b>" if was_cancelled else ""
     duration_text = f"\n{em(EMOJI_GEAR, '⏱')} Duration: <b>{fmt_duration(int(time.time() - start_time))}</b>"
 
-    if is_owner(uid, await load()):
+    if is_owner(uid, d):
         back_btn = [btn("ᴏᴡɴᴇʀ ᴘᴀɴᴇʟ", "owner:home", EMOJI_GEAR, "🔙")]
-    elif is_admin(uid, await load()):
+    elif is_admin(uid, d):
         back_btn = [btn("ᴀᴅᴍɪɴ ᴘᴀɴᴇʟ", "admin:home", EMOJI_GEAR, "🔙")]
     else:
         back_btn = [btn("sᴇɴᴅ ᴀɴᴏᴛʜᴇʀ", "user:send", EMOJI_ROCKET, "📤"), btn("ʜᴏᴍᴇ", "user:home", EMOJI_STAR, "🏠")]
@@ -1762,7 +1770,7 @@ async def owner_videos_add_done(msg: Message, state: FSMContext):
     await state.clear()
     await msg.answer(
         f"{em(EMOJI_CHECK, '✅')} <b>Video Saved Successfully!</b>",
-        reply_markup=videos_menu_kb( await load()),
+        reply_markup=videos_menu_kb(d),
         parse_mode="HTML"
     )
 
@@ -2335,7 +2343,7 @@ async def owner_fb_add_done(msg: Message, state: FSMContext):
     await state.clear()
     await msg.answer(
         f"{em(EMOJI_CHECK, '✅')} <b>Firebase Added!</b>\n\n{em(EMOJI_STAR, '🏷')} {label}\n{em(EMOJI_GEAR, '🔗')} <code>{url}</code>",
-        reply_markup=fb_menu_kb( await load()),
+        reply_markup=fb_menu_kb(d),
         parse_mode="HTML"
     )
 
@@ -2423,7 +2431,7 @@ async def owner_fb_add_file_done(msg: Message, state: FSMContext):
         f"{em(EMOJI_FIRE, '🔥')} Successfully Added : <b>{added_count}</b>\n"
         f"{em(EMOJI_WARNING, '⚠️')} Skipped (Duplicates) : <b>{skipped_count}</b>\n"
         f"{em(EMOJI_STAR, '📊')} Total Firebase DBs  : <b>{len(fbs)}</b>",
-        reply_markup=fb_menu_kb( await load()),
+        reply_markup=fb_menu_kb(d),
         parse_mode="HTML"
     )
 
@@ -2551,7 +2559,7 @@ async def owner_owners_add_done(msg: Message, state: FSMContext):
     await state.clear()
     await msg.answer(
         f"{em(EMOJI_CHECK, '✅')} <b>Super Admin Added!</b>\n<code>{new_id}</code>",
-        reply_markup=owners_menu_kb( await load()),
+        reply_markup=owners_menu_kb(d),
         parse_mode="HTML"
     )
     try:
@@ -2625,7 +2633,7 @@ async def owner_admins_add_done(msg: Message, state: FSMContext):
     await state.clear()
     await msg.answer(
         f"{em(EMOJI_CHECK, '✅')} <b>Admin Added!</b>\n<code>{new_id}</code>",
-        reply_markup=admins_menu_kb( await load()),
+        reply_markup=admins_menu_kb(d),
         parse_mode="HTML"
     )
     try:
@@ -3065,7 +3073,8 @@ async def owner_pricing_add_start(cq: CallbackQuery, state: FSMContext):
 
 @R.message(S.add_plan_name)
 async def owner_pricing_name(msg: Message, state: FSMContext):
-    if not is_owner(msg.from_user.id, await load()):
+    d = await load()
+    if not is_owner(msg.from_user.id, d):
         await state.clear()
         return
     await state.update_data(plan_name=msg.text.strip())
@@ -3078,7 +3087,8 @@ async def owner_pricing_name(msg: Message, state: FSMContext):
 
 @R.message(S.add_plan_price)
 async def owner_pricing_price(msg: Message, state: FSMContext):
-    if not is_owner(msg.from_user.id, await load()):
+    d = await load()
+    if not is_owner(msg.from_user.id, d):
         await state.clear()
         return
     try:
@@ -3096,7 +3106,8 @@ async def owner_pricing_price(msg: Message, state: FSMContext):
 
 @R.message(S.add_plan_credits)
 async def owner_pricing_credits(msg: Message, state: FSMContext):
-    if not is_owner(msg.from_user.id, await load()):
+    d = await load()
+    if not is_owner(msg.from_user.id, d):
         await state.clear()
         return
     try:
@@ -3212,7 +3223,8 @@ async def owner_redeem_gen_start(cq: CallbackQuery, state: FSMContext):
 
 @R.message(S.gen_redeem_credits)
 async def owner_redeem_credits(msg: Message, state: FSMContext):
-    if not is_owner(msg.from_user.id, await load()):
+    d = await load()
+    if not is_owner(msg.from_user.id, d):
         await state.clear()
         return
     try:
@@ -3318,7 +3330,8 @@ async def owner_credits_add_start(cq: CallbackQuery, state: FSMContext):
 
 @R.message(S.add_credits_uid)
 async def owner_credits_add_uid(msg: Message, state: FSMContext):
-    if not is_owner(msg.from_user.id, await load()):
+    d  = await load()
+    if not is_owner(msg.from_user.id, d):
         await state.clear()
         return
     try:
@@ -3381,7 +3394,8 @@ async def owner_credits_deduct_start(cq: CallbackQuery, state: FSMContext):
 
 @R.message(S.deduct_credits_uid)
 async def owner_credits_deduct_uid(msg: Message, state: FSMContext):
-    if not is_owner(msg.from_user.id, await load()):
+    d = await load()
+    if not is_owner(msg.from_user.id, d):
         await state.clear()
         return
     try:
