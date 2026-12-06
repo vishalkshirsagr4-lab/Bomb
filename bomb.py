@@ -174,7 +174,11 @@ SCAN_STATUS = f"{em(EMOJI_WARNING, '⏳')} ɴᴏᴛ sᴛᴀʀᴛᴇᴅ"
 DEVICE_HEALTH_LOG = []
 FB_DEVICE_COUNTS = {}
 SCAN_LOCK = asyncio.Lock()
-PROTECTED_NUMBERS = {}
+
+try:
+    PROTECTED_NUMBERS = load().get("protected_numbers", {})
+except Exception as _e:
+    log.error(f"Failed to load protected numbers: {_e}")
 
 class S(StatesGroup):
     send_number = State()
