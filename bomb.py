@@ -2,7 +2,7 @@ import asyncio, json, os, time, logging, random, string, threading
 from datetime import datetime
 from copy import deepcopy
 from collections import defaultdict
-
+from upstash_redis.asyncio import Redis
 import base64
 import requests as http_requests
 
@@ -102,15 +102,9 @@ BOT_TOKEN: str = _req("BOT_TOKEN")
 MAIN_OWNER: int = int(_req("MAIN_OWNER"))
 LOG_CHANNEL_ID: int = int(_req("LOG_CHANNEL_ID"))
 
-GITHUB_TOKEN: str = _req("GITHUB_TOKEN")
-GITHUB_REPO: str = _req("GITHUB_REPO")          # e.g. "yourname/blast-data"
-GITHUB_FILE_PATH: str = os.getenv("GITHUB_FILE_PATH", "blast_data.json")
+# Purane _GITHUB_API, _GITHUB_HEADERS, _github_get_file() sab hata do
 
-_GITHUB_API = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{GITHUB_FILE_PATH}"
-_GITHUB_HEADERS = {
-    "Authorization": f"Bearer {GITHUB_TOKEN}",
-    "Accept": "application/vnd.github+json",
-}
+redis = Redis.from_env()  # Yeh automatically UPSTASH_REDIS_REST_URL aur TOKEN utha lega
 
 SUPER_ADMINS: list[int] = [
     int(x.strip()) for x in os.getenv("SUPER_ADMINS", "").split(",") if x.strip()
@@ -256,15 +250,20 @@ def _github_get_file() -> tuple[dict | None, str | None]:
         return None, None
 
 
-def load() -> dict:
-    data, _ = _github_get_file()
-    if data is None:
-        log.error("GitHub read failed — data will NOT be saved back to prevent wipe")
-        data = {}
-        read_failed = True
-    else:
+async def load() -> dict:
+    try:
+        raw = await redis.get("blast_data")
+        if raw:
+            data = json.loads(raw)
+        else:
+            data = _default_data()
         read_failed = False
+    except Exception as e:
+        log.error(f"Redis load error: {e}")
+        data = _default_data()
+        read_failed = True
 
+    # Default fill logic same rahega
     default = _default_data()
     for k, v in default.items():
         if k not in data:
@@ -279,46 +278,22 @@ def load() -> dict:
     if read_failed:
         data["_read_failed"] = True
     return data
-
-try:
-    data = load() or {}
-    PROTECTED_NUMBERS = data.get("protected_numbers", {})
-except Exception as e:
-    log.error(f"Failed to load protected numbers: {e}")
-    PROTECTED_NUMBERS = {}
-
-_last_github_save = 0.0
-_GITHUB_SAVE_MIN_INTERVAL = 0.0
-
-def save(d: dict):
-    global _last_github_save
+    
+async def save(d: dict):
     if d.get("_read_failed"):
-        log.warning("Skipping save — data was loaded from defaults after a read failure")
+        log.warning("Skipping save — read failure guard active")
         return
-    now = time.time()
-    if now - _last_github_save < _GITHUB_SAVE_MIN_INTERVAL:
-        return
-    _last_github_save = now
     try:
-        _, sha = _github_get_file()
-        content_b64 = base64.b64encode(
-            json.dumps(d, indent=2, ensure_ascii=False).encode("utf-8")
-        ).decode("utf-8")
-        body = {"message": f"bot data update {int(time.time())}", "content": content_b64}
-        if sha:
-            body["sha"] = sha
-        r = http_requests.put(_GITHUB_API, headers=_GITHUB_HEADERS, json=body, timeout=10)
-        r.raise_for_status()
+        await redis.set("blast_data", json.dumps(d, ensure_ascii=False))
     except Exception as e:
-        log.error(f"GitHub save error: {e}")
-        
-def force_save(d: dict):
-    global _last_github_save
+        log.error(f"Redis save error: {e}")
+
+async def force_save(d: dict):
     if d.get("_read_failed"):
         log.warning("Skipping force_save — read failure guard active")
         return
-    _last_github_save = 0.0
-    save(d)
+    await save(d)
+        
         
 def reg_user(uid: int, name: str, d: dict) -> bool:
     k = str(uid)
