@@ -301,6 +301,11 @@ def save(d: dict):
         r.raise_for_status()
     except Exception as e:
         log.error(f"GitHub save error: {e}")
+
+def force_save(d: dict):
+    global _last_github_save
+    _last_github_save = 0.0
+    save(d)
         
 def reg_user(uid: int, name: str, d: dict) -> bool:
     k = str(uid)
