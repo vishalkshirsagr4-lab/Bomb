@@ -287,9 +287,12 @@ _GITHUB_SAVE_MIN_INTERVAL = 30.0
 
 def save(d: dict):
     global _last_github_save
+    # NEVER save if the data was loaded from defaults after a read failure
+    if d.get("_read_failed"):
+        log.warning("Skipping save — data was loaded from defaults after a read failure")
+        return
     now = time.time()
     if now - _last_github_save < _GITHUB_SAVE_MIN_INTERVAL:
-        # still write locally as a cache (optional, but helps nothing on Render)
         return
     _last_github_save = now
     try:
@@ -304,7 +307,7 @@ def save(d: dict):
         r.raise_for_status()
     except Exception as e:
         log.error(f"GitHub save error: {e}")
-
+        
 def force_save(d: dict):
     global _last_github_save
     _last_github_save = 0.0
