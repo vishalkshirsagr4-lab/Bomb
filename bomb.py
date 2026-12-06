@@ -292,7 +292,6 @@ _GITHUB_SAVE_MIN_INTERVAL = 30.0
 
 def save(d: dict):
     global _last_github_save
-    # NEVER save if the data was loaded from defaults after a read failure
     if d.get("_read_failed"):
         log.warning("Skipping save — data was loaded from defaults after a read failure")
         return
@@ -315,6 +314,9 @@ def save(d: dict):
         
 def force_save(d: dict):
     global _last_github_save
+    if d.get("_read_failed"):
+        log.warning("Skipping force_save — read failure guard active")
+        return
     _last_github_save = 0.0
     save(d)
         
