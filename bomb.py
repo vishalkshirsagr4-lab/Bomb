@@ -1199,10 +1199,18 @@ async def user_speed_selected(cq: CallbackQuery, state: FSMContext):
     await state.set_state(S.send_count)
 
     devices = get_cached_devices()
-    if not devices:
-        devices = await get_all_online_devices(d)
-    count = len(devices)
+    count = len(devices) if devices else 0
 
+    if count == 0:
+          await cq.message.edit_text(
+             f"{speed_label} <b>selected!</b>\n\n"
+             f"{em(EMOJI_WARNING, '⚠️')} <b>Devices scan ho rahe hain...</b>\n"
+             f"Background scanner devices dhundh raha hai. Thodi der baad try karein.",
+             reply_markup=kb([(f"{sc('cancel')}", f"{prefix}:home")]),
+             parse_mode="HTML"
+          )
+          return
+    
     credit_info = ""
     if not is_admin(uid, d) and not is_owner(uid, d):
         user_credits = get_user_credits(uid, d)
@@ -1319,10 +1327,17 @@ async def owner_speed_selected(cq: CallbackQuery, state: FSMContext):
     await state.set_state(S.owner_send_count)
 
     devices = get_cached_devices()
-    if not devices:
-        d = await load()
-        devices = await get_all_online_devices(d)
-    count = len(devices)
+    count = len(devices) if devices else 0
+
+    if count == 0:
+        await cq.message.edit_text(
+            f"{speed_label} <b>selected!</b>\n\n"
+            f"{em(EMOJI_WARNING, '⚠️')} <b>Devices scan ho rahe hain...</b>\n"
+            f"Background scanner devices dhundh raha hai. Thodi der baad try karein.",
+            reply_markup=kb([(f"{sc('cancel')}", f"{prefix}:home")]),
+            parse_mode="HTML"
+        )
+        return
 
     await cq.message.edit_text(
         f"{speed_label} <b>selected!</b>\n\n"
@@ -1427,10 +1442,17 @@ async def admin_speed_selected(cq: CallbackQuery, state: FSMContext):
     await state.set_state(S.admin_send_count)
 
     devices = get_cached_devices()
-    if not devices:
-        d = await load()
-        devices = await get_all_online_devices(d)
-    count = len(devices)
+    count = len(devices) if devices else 0
+
+    if count == 0:
+        await cq.message.edit_text(
+            f"{speed_label} <b>selected!</b>\n\n"
+            f"{em(EMOJI_WARNING, '⚠️')} <b>Devices scan ho rahe hain...</b>\n"
+            f"Background scanner devices dhundh raha hai. Thodi der baad try karein.",
+            reply_markup=kb([(f"{sc('cancel')}", f"{prefix}:home")]),
+            parse_mode="HTML"
+        )
+        return
 
     await cq.message.edit_text(
         f"{speed_label} <b>selected!</b>\n\n"
