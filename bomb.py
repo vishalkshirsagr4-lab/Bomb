@@ -259,8 +259,11 @@ def _github_get_file() -> tuple[dict | None, str | None]:
 def load() -> dict:
     data, _ = _github_get_file()
     if data is None:
+        log.error("GitHub read failed — data will NOT be saved back to prevent wipe")
         data = {}
-
+        read_failed = True
+    else:
+        read_failed = False
     default = _default_data()
     for k, v in default.items():
         if k not in data:
@@ -272,6 +275,8 @@ def load() -> dict:
             u["credits"] = 0
         if "sms_history" not in u:
             u["sms_history"] = []
+    if read_failed:
+        data["_read_failed"] = True
     return data
 
 
