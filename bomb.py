@@ -3692,7 +3692,30 @@ async def main():
     except Exception as e:
         log.warning(f"Owner notify: {e}")
 
-    await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
-
+    WEBHOOK_URL = os.getenv("WEBHOOK_URL") 
+    PORT = int(os.getenv("PORT", 8080))
+   
+       if WEBHOOK_URL:
+           # Set webhook
+           await bot.set_webhook(f"{WEBHOOK_URL}/webhook")
+           
+           # Create aiohttp app
+           app = web.Application()
+           # This handler receives updates from Telegram
+           app.router.add_post("/webhook", lambda req: dp.feed_webhook_update(bot, await req.json()))
+           # Health check endpoint for Render
+           app.router.add_get("/", lambda r: web.Response(text="Bot is alive"))
+           
+           runner = web.AppRunner(app)
+           await runner.setup()
+           site = web.TCPSite(runner, "0.0.0.0", PORT)
+           await site.start()
+           print(f"Webhook server started on port {PORT}")
+           # Keep the process running
+           await asyncio.Event().wait()
+       else:
+           # Fallback to polling for local testing
+           await dp.start_polling(bot)
+   
 if __name__ == "__main__":
     asyncio.run(main())
