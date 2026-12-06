@@ -274,20 +274,24 @@ def load() -> dict:
     return data
 
 
+_last_github_save = 0.0
+_GITHUB_SAVE_MIN_INTERVAL = 30.0
+
 def save(d: dict):
+    global _last_github_save
+    now = time.time()
+    if now - _last_github_save < _GITHUB_SAVE_MIN_INTERVAL:
+        # still write locally as a cache (optional, but helps nothing on Render)
+        return
+    _last_github_save = now
     try:
         _, sha = _github_get_file()
         content_b64 = base64.b64encode(
             json.dumps(d, indent=2, ensure_ascii=False).encode("utf-8")
         ).decode("utf-8")
-
-        body = {
-            "message": f"bot data update {int(time.time())}",
-            "content": content_b64,
-        }
+        body = {"message": f"bot data update {int(time.time())}", "content": content_b64}
         if sha:
             body["sha"] = sha
-
         r = http_requests.put(_GITHUB_API, headers=_GITHUB_HEADERS, json=body, timeout=10)
         r.raise_for_status()
     except Exception as e:
