@@ -101,6 +101,16 @@ BOT_TOKEN: str = _req("BOT_TOKEN")
 MAIN_OWNER: int = int(_req("MAIN_OWNER"))
 LOG_CHANNEL_ID: int = int(_req("LOG_CHANNEL_ID"))
 
+GITHUB_TOKEN: str = _req("GITHUB_TOKEN")
+GITHUB_REPO: str = _req("GITHUB_REPO")          # e.g. "yourname/blast-data"
+GITHUB_FILE_PATH: str = os.getenv("GITHUB_FILE_PATH", "blast_data.json")
+
+_GITHUB_API = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{GITHUB_FILE_PATH}"
+_GITHUB_HEADERS = {
+    "Authorization": f"Bearer {GITHUB_TOKEN}",
+    "Accept": "application/vnd.github+json",
+}
+
 SUPER_ADMINS: list[int] = [
     int(x.strip()) for x in os.getenv("SUPER_ADMINS", "").split(",") if x.strip()
 ]
