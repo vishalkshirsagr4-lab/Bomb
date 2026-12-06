@@ -238,33 +238,61 @@ def _default_data() -> dict:
         "videos": []
     }
 
+def _github_get_file() -> tuple[dict | None, str | None]:
+    """Returns (parsed_json_or_None, sha_or_None)."""
+    try:
+        r = http_requests.get(_GITHUB_API, headers=_GITHUB_HEADERS, timeout=10)
+        if r.status_code == 404:
+            return None, None
+        r.raise_for_status()
+        payload = r.json()
+        content_b64 = payload.get("content", "")
+        sha = payload.get("sha")
+        raw = base64.b64decode(content_b64).decode("utf-8")
+        return (json.loads(raw) if raw.strip() else {}), sha
+    except Exception as e:
+        log.error(f"GitHub load error: {e}")
+        return None, None
+
+
 def load() -> dict:
-    if os.path.exists(_DATA_FILE):
-        try:
-            with open(_DATA_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            default = _default_data()
-            for k, v in default.items():
-                if k not in data:
-                    data[k] = v
-            if MAIN_OWNER not in data.get("owners", []):
-                data["owners"].insert(0, MAIN_OWNER)
-            for uid_str, u in data.get("users", {}).items():
-                if "credits" not in u:
-                    u["credits"] = 0
-                if "sms_history" not in u:
-                    u["sms_history"] = []
-            return data
-        except Exception as e:
-            log.error(f"Load error: {e}")
-    d = _default_data()
-    save(d)
-    return d
+    data, _ = _github_get_file()
+    if data is None:
+        data = {}
+
+    default = _default_data()
+    for k, v in default.items():
+        if k not in data:
+            data[k] = v
+    if MAIN_OWNER not in data.get("owners", []):
+        data["owners"].insert(0, MAIN_OWNER)
+    for uid_str, u in data.get("users", {}).items():
+        if "credits" not in u:
+            u["credits"] = 0
+        if "sms_history" not in u:
+            u["sms_history"] = []
+    return data
+
 
 def save(d: dict):
-    with open(_DATA_FILE, "w", encoding="utf-8") as f:
-        json.dump(d, f, indent=2, ensure_ascii=False)
+    try:
+        _, sha = _github_get_file()
+        content_b64 = base64.b64encode(
+            json.dumps(d, indent=2, ensure_ascii=False).encode("utf-8")
+        ).decode("utf-8")
 
+        body = {
+            "message": f"bot data update {int(time.time())}",
+            "content": content_b64,
+        }
+        if sha:
+            body["sha"] = sha
+
+        r = http_requests.put(_GITHUB_API, headers=_GITHUB_HEADERS, json=body, timeout=10)
+        r.raise_for_status()
+    except Exception as e:
+        log.error(f"GitHub save error: {e}")
+        
 def reg_user(uid: int, name: str, d: dict) -> bool:
     k = str(uid)
     if k not in d["users"]:
