@@ -26,6 +26,7 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s — %(message)s",
     datefmt="%H:%M:%S"
 )
+_VERSION = "v1.0"
 log = logging.getLogger("BlastBot")
 
 # ========== PREMIUM EMOJI IDs ==========
