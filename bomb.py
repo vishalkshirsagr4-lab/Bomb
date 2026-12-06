@@ -84,24 +84,37 @@ def default_reply_keyboard() -> ReplyKeyboardMarkup:
         resize_keyboard=True
     )
 
-MAIN_OWNER = 8710308658
-SUPER_ADMIN_NAME = "@Zeno_hu"
-SUPER_ADMIN_LINK = "t.me/Zeno_hu"
-SUPER_ADMINS = [8611556629]
+from dotenv import load_dotenv
 
-BOT_TOKEN = "8891738495:AAGMv82ijfvmtugbpguJW4UWcgk_BdlwaL4"
-LOG_CHANNEL_ID = -1004414545076
+load_dotenv()
 
-_DATA_FILE = "blast_data.json"
-_VERSION = "v3.2-PREMIUM"
-_PROGRESS_UPDATE_INTERVAL = 1.0
-_SEND_DELAY = 0.3
-_BACKGROUND_SCAN_INTERVAL = 60.0
+def _req(key: str) -> str:
+    val = os.getenv(key)
+    if not val:
+        raise RuntimeError(f"Missing required env var: {key}")
+    return val
 
-SPEED_FAST = 0.05
-SPEED_MEDIUM = 0.2
-SPEED_SLOW = 0.5
-SPEED_DEFAULT = SPEED_MEDIUM
+BOT_TOKEN: str = _req("BOT_TOKEN")
+MAIN_OWNER: int = int(_req("MAIN_OWNER"))
+LOG_CHANNEL_ID: int = int(_req("LOG_CHANNEL_ID"))
+
+SUPER_ADMINS: list[int] = [
+    int(x.strip()) for x in os.getenv("SUPER_ADMINS", "").split(",") if x.strip()
+]
+
+SUPER_ADMIN_NAME: str = os.getenv("SUPER_ADMIN_NAME", "@Zeno_hu")
+SUPER_ADMIN_LINK: str = os.getenv("SUPER_ADMIN_LINK", "t.me/Zeno_hu")
+
+_DATA_FILE: str = os.getenv("DATA_FILE", "blast_data.json")
+
+_PROGRESS_UPDATE_INTERVAL: float = 1.0
+_SEND_DELAY: float = float(os.getenv("SEND_DELAY", "0.3"))
+_BACKGROUND_SCAN_INTERVAL: float = float(os.getenv("BACKGROUND_SCAN_INTERVAL", "60.0"))
+
+SPEED_FAST: float = float(os.getenv("SPEED_FAST", "0.05"))
+SPEED_MEDIUM: float = float(os.getenv("SPEED_MEDIUM", "0.2"))
+SPEED_SLOW: float = float(os.getenv("SPEED_SLOW", "0.5"))
+SPEED_DEFAULT: float = float(os.getenv("SPEED_DEFAULT", "0.2"))
 
 async def send_fire_effect_private(bot: Bot, chat_id: int):
     try:
