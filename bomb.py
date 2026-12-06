@@ -264,6 +264,7 @@ def load() -> dict:
         read_failed = True
     else:
         read_failed = False
+
     default = _default_data()
     for k, v in default.items():
         if k not in data:
@@ -278,7 +279,6 @@ def load() -> dict:
     if read_failed:
         data["_read_failed"] = True
     return data
-
 
 try:
     data = load() or {}
