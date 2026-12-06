@@ -274,6 +274,7 @@ def load() -> dict:
             u["sms_history"] = []
     return data
 
+
 try:
     data = load() or {}
     PROTECTED_NUMBERS = data.get("protected_numbers", {})
