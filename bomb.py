@@ -3709,6 +3709,10 @@ async def user_info(cq: CallbackQuery, state: FSMContext):
 async def noop(cq: CallbackQuery):
     await cq.answer()
 
+import os
+from aiohttp import web
+from aiogram.types import Update
+
 async def main():
     bot = Bot(token=BOT_TOKEN)
     dp = Dispatcher(storage=MemoryStorage())
@@ -3738,30 +3742,32 @@ async def main():
     except Exception as e:
         log.warning(f"Owner notify: {e}")
 
-    WEBHOOK_URL = os.getenv("WEBHOOK_URL") 
+    WEBHOOK_URL = os.getenv("WEBHOOK_URL", "")
     PORT = int(os.getenv("PORT", 8080))
-   
-       if WEBHOOK_URL:
-           # Set webhook
-           await bot.set_webhook(f"{WEBHOOK_URL}/webhook")
-           
-           # Create aiohttp app
-           app = web.Application()
-           # This handler receives updates from Telegram
-           app.router.add_post("/webhook", lambda req: dp.feed_webhook_update(bot, await req.json()))
-           # Health check endpoint for Render
-           app.router.add_get("/", lambda r: web.Response(text="Bot is alive"))
-           
-           runner = web.AppRunner(app)
-           await runner.setup()
-           site = web.TCPSite(runner, "0.0.0.0", PORT)
-           await site.start()
-           print(f"Webhook server started on port {PORT}")
-           # Keep the process running
-           await asyncio.Event().wait()
-       else:
-           # Fallback to polling for local testing
-           await dp.start_polling(bot)
-   
+
+    if WEBHOOK_URL:
+        await bot.set_webhook(f"{WEBHOOK_URL}/webhook", drop_pending_updates=True)
+
+        async def handle_webhook(request):
+            data = await request.json()
+            update = Update.model_validate(data, context={"bot": bot})
+            await dp.feed_update(bot, update)
+            return web.Response(text="ok")
+
+        app = web.Application()
+        app.router.add_post("/webhook", handle_webhook)
+        app.router.add_get("/", lambda r: web.Response(text="alive"))
+
+        runner = web.AppRunner(app)
+        await runner.setup()
+        site = web.TCPSite(runner, "0.0.0.0", PORT)
+        await site.start()
+        log.info(f"Webhook server started on port {PORT}")
+        await asyncio.Event().wait()
+    else:
+        log.info("WEBHOOK_URL not set — falling back to polling")
+        await dp.start_polling(bot)
+
+
 if __name__ == "__main__":
     asyncio.run(main())
