@@ -288,7 +288,7 @@ except Exception as e:
     PROTECTED_NUMBERS = {}
 
 _last_github_save = 0.0
-_GITHUB_SAVE_MIN_INTERVAL = 30.0
+_GITHUB_SAVE_MIN_INTERVAL = 0.0
 
 def save(d: dict):
     global _last_github_save
