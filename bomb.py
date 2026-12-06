@@ -274,6 +274,12 @@ def load() -> dict:
             u["sms_history"] = []
     return data
 
+try:
+    data = load() or {}
+    PROTECTED_NUMBERS = data.get("protected_numbers", {})
+except Exception as e:
+    log.error(f"Failed to load protected numbers: {e}")
+    PROTECTED_NUMBERS = {}
 
 _last_github_save = 0.0
 _GITHUB_SAVE_MIN_INTERVAL = 30.0
