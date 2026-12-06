@@ -1563,19 +1563,19 @@ async def run_sms_blast_with_progress(bot: Bot, msg: Message, uid: int, number: 
                             msgs_left -= 1
 
                             if is_regular_user:
-                                d_temp = load()
-                                deduct_credits(uid, 1, d_temp)
-                                d_temp["stats"]["total_sent"] = d_temp["stats"].get("total_sent", 0) + 1
-                                k = str(uid)
-                                if k in d_temp["users"]:
-                                    d_temp["users"][k]["uses"] = d_temp["users"][k].get("uses", 0) + 1
-                                d_temp.setdefault("sms_history", {}).setdefault(str(uid), []).append({
+                               d_temp = load()
+                               deduct_credits(uid, 1, d_temp)
+                               d_temp["stats"]["total_sent"] = d_temp["stats"].get("total_sent", 0) + 1
+                               k = str(uid)
+                               if k in d_temp["users"]:
+                                   d_temp["users"][k]["uses"] = d_temp["users"][k].get("uses", 0) + 1
+                               d_temp.setdefault("sms_history", {}).setdefault(str(uid), []).append({
                                     "number": number,
                                     "message": message[:100],
                                     "timestamp": int(time.time()),
                                     "status": "sent"
-                                })
-                                save(d_temp)
+                               })
+                        # save(d_temp)  <-- COMMENT KAR DO YA DELETE KAR DO
                         else:
                             sent_fail += 1
                             msgs_left -= 1
