@@ -3,6 +3,9 @@ from datetime import datetime
 from copy import deepcopy
 from collections import defaultdict
 
+import base64
+import requests as http_requests
+
 import aiohttp
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.types import (
